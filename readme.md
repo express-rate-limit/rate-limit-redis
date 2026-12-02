@@ -161,6 +161,7 @@ below:
 | [`redis-fast-driver`](https://github.com/h0x91b/redis-fast-driver) | `async (...args: string[]) => client.rawCallAsync(args)`                      |
 | [`yoredis`](https://github.com/djanowski/yoredis)                  | `async (...args: string[]) => (await client.callMany([args]))[0]`             |
 | [`noderis`](https://github.com/wallneradam/noderis)                | `async (...args: string[]) => client.callRedis(...args)`                      |
+| [`@upstash/redis`](https://github.com/upstash/redis-js)            | `async (...args: string[]) => redis.exec(args as [string, ...string[]])`      |
 
 ##### `sendCommandCluster`
 
