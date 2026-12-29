@@ -199,9 +199,11 @@ import {
 import { createCluster } from 'redis'
 
 // Create a `node-redis` cluster client
-const cluster = new createCluster({
-	// see https://github.com/redis/node-redis/blob/master/docs/clustering.md
+// see https://github.com/redis/node-redis/blob/master/docs/clustering.md
+const cluster = createCluster({
+	rootNodes: [{ url: 'redis://localhost:7000' }],
 })
+await cluster.connect()
 
 // Create and use the rate limiter
 const limiter = rateLimit({
@@ -227,11 +229,16 @@ app.use(limiter)
 
 ```ts
 import { rateLimit } from 'express-rate-limit'
-import { RedisStore, type RedisReply } from 'rate-limit-redis'
-import RedisClient from 'ioredis'
+import {
+	RedisStore,
+	type RedisReply,
+	type SendCommandClusterDetails,
+} from 'rate-limit-redis'
+import { Cluster } from 'ioredis'
 
-// Create a `ioredis` client
-const client = new RedisClient() // see https://github.com/luin/ioredis#connect-to-redis
+// Create a `ioredis` cluster client
+// see https://github.com/luin/ioredis#cluster
+const client = new Cluster([{ host: 'localhost', port: 7000 }])
 
 // Create and use the rate limiter
 const limiter = rateLimit({
