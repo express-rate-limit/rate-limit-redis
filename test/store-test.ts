@@ -479,4 +479,51 @@ describe('redis store test', () => {
 		const { totalHits } = await store.increment(key)
 		expect(totalHits).toEqual(1)
 	})
+
+	it('throws when the options argument is not an object', () => {
+		expect(
+			() =>
+				// @ts-expect-error The options argument must be an object
+				new RedisStore(),
+		).toThrow(
+			new TypeError('rate-limit-redis: Error: options object is required'),
+		)
+	})
+
+	it('throws when the removed `resetExpiryOnChange` option is passed', () => {
+		expect(
+			() =>
+				new RedisStore({
+					sendCommand,
+					// @ts-expect-error `resetExpiryOnChange` was removed in v6
+					resetExpiryOnChange: true,
+				}),
+		).toThrow(
+			new TypeError(
+				'rate-limit-redis: Error: the resetExpiryOnChange option was removed in v6',
+			),
+		)
+	})
+
+	it('throws when neither `sendCommand` nor `sendCommandCluster` is passed', () => {
+		expect(
+			() =>
+				// @ts-expect-error One of the two send command options is required
+				new RedisStore({}),
+		).toThrow(
+			'rate-limit-redis: Error: options must include either sendCommand or sendCommandCluster (but not both)',
+		)
+	})
+
+	it('throws when both `sendCommand` and `sendCommandCluster` are passed', () => {
+		expect(
+			() =>
+				new RedisStore({
+					sendCommand,
+					sendCommandCluster: async () => 'sha',
+				}),
+		).toThrow(
+			'rate-limit-redis: Error: options must include either sendCommand or sendCommandCluster (but not both)',
+		)
+	})
 })
