@@ -479,4 +479,53 @@ describe('redis store test', () => {
 		const { totalHits } = await store.increment(key)
 		expect(totalHits).toEqual(1)
 	})
+
+	it('replays a `get` after an explicit NOSCRIPT reply', async () => {
+		let scriptLoads = 0
+		let evalShaAttempts = 0
+		const evalShaShas: string[] = []
+		const stubSendCommand = async (...args: string[]) => {
+			if (args[0] === 'SCRIPT') {
+				scriptLoads++
+				return `sha-${scriptLoads}`
+			}
+
+			if (args[0] === 'EVALSHA') {
+				evalShaAttempts++
+				evalShaShas.push(args[1])
+				if (evalShaAttempts === 1) {
+					throw new Error('NOSCRIPT No matching script. Please use EVAL.')
+				}
+
+				return [3, 5000]
+			}
+
+			throw new Error(`unexpected command: ${args[0]}`)
+		}
+
+		const store = new RedisStore({ sendCommand: stubSendCommand })
+		await store.init({ windowMs: 10 } as Options)
+
+		const result = await store.get('test-store')
+		expect(result?.totalHits).toEqual(3)
+		// Two script loads during init, one reload after the NOSCRIPT reply
+		expect(scriptLoads).toEqual(3)
+		expect(evalShaAttempts).toEqual(2)
+		// The replay uses the SHA returned by the reload
+		expect(evalShaShas[1]).toEqual('sha-3')
+	})
+
+	it('reports zero hits when the script reply has no count', async () => {
+		const stubSendCommand = async (...args: string[]) => {
+			if (args[0] === 'SCRIPT') return 'sha'
+			if (args[0] === 'EVALSHA') return [false, 0]
+			throw new Error(`unexpected command: ${args[0]}`)
+		}
+
+		const store = new RedisStore({ sendCommand: stubSendCommand })
+		await store.init({ windowMs: 10 } as Options)
+
+		const result = await store.get('missing-key')
+		expect(result?.totalHits).toEqual(0)
+	})
 })
